@@ -41,14 +41,18 @@ def process_video(video_path: str, camera_id: int = 1, api_url: str = "http://lo
     duration_seconds = round(total_frames / fps, 2) if total_frames > 0 else 1.0
 
     # Save annotated visual output video for demo/verification
-    out_path = f"annotated_{os.path.basename(video_path)}"
+    root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    outputs_dir = os.path.join(root_dir, "outputs")
+    os.makedirs(outputs_dir, exist_ok=True)
+    out_path = os.path.join(outputs_dir, f"annotated_{os.path.basename(video_path)}")
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
     writer = cv2.VideoWriter(out_path, fourcc, fps, (width, height))
 
     # Virtual horizontal counting line at 60% frame height
     line_y = int(height * 0.60)
 
-    model = YOLO("yolov8n.pt")
+    model_path = os.path.join(root_dir, "models", "yolov8n.pt")
+    model = YOLO(model_path if os.path.exists(model_path) else "yolov8n.pt")
     base_time = datetime.now(timezone.utc)
 
     track_history = {}

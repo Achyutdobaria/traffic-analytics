@@ -21,7 +21,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-UPLOAD_DIR = os.path.abspath("uploads")
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+UPLOAD_DIR = os.path.join(ROOT_DIR, "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 class CameraCreate(BaseModel):
@@ -89,7 +90,7 @@ async def upload_and_process_video(
     with open(saved_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
-    script_path = os.path.abspath(os.path.join("edge_ai", "process_video.py"))
+    script_path = os.path.join(ROOT_DIR, "edge_ai", "process_video.py")
     result = subprocess.run(
         [sys.executable, script_path, saved_path, str(camera_id)],
         capture_output=True,
