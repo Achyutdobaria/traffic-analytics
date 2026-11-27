@@ -16,7 +16,7 @@ jobs:
           python-version: "3.10"
       - name: Install backend test dependencies
         run: |
-          pip install fastapi==0.162.5 uvicorn==0.54.0 sqlalchemy==2.0.58 pydantic==2.14.4 python-dotenv==1.2.4 python-multipart==0.0.32
+          pip install fastapi==0.162.5 uvicorn==0.54.0 sqlalchemy==2.0.58 psycopg2-binary==2.9.13 pydantic==2.14.4 python-dotenv==1.2.4 python-multipart==0.0.32
       - name: Check Python syntax
         run: python -m py_compile backend/main.py backend/database.py backend/schemas.py edge_ai/process_video.py
       - name: Run backend unit tests
