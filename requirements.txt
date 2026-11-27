@@ -3,6 +3,7 @@ uvicorn==0.54.0
 sqlalchemy==2.0.58
 psycopg2-binary==2.9.13
 pydantic==2.14.4
+python-dotenv==1.2.4
 python-multipart==0.0.32
 ultralytics==8.4.215
 opencv-python==5.1.0.95

@@ -20,18 +20,54 @@ CLASS_COLORS = {
     "truck": (239, 68, 68),   # Red
 }
 
-def classify_congestion(vehicles_per_min: int) -> tuple[str, str]:
-    if vehicles_per_min < 10:
-        return "LOW", "vehicles_per_min < 10"
-    elif vehicles_per_min < 25:
-        return "MODERATE", "10 <= vehicles_per_min < 25"
-    elif vehicles_per_min < 40:
-        return "HIGH", "25 <= vehicles_per_min < 40"
-    return "SEVERE", "vehicles_per_min >= 40"
+def classify_congestion(
+    vehicles_per_min: int,
+    mod_t: int = 10,
+    high_t: int = 25,
+    sev_t: int = 40,
+) -> tuple[str, str]:
+    """Map per-minute vehicle counts to congestion levels using threshold rules."""
+    if vehicles_per_min >= sev_t:
+        return "SEVERE", f"vehicles_per_min >= {sev_t}"
+    if vehicles_per_min >= high_t:
+        return "HIGH", f"vehicles_per_min >= {high_t}"
+    if vehicles_per_min >= mod_t:
+        return "MODERATE", f"vehicles_per_min >= {mod_t}"
+    return "LOW", f"vehicles_per_min < {mod_t}"
 
-def process_video(video_path: str, camera_id: int = 1, api_url: str = "http://localhost:8000"):
+
+def fetch_runtime_settings(api_url: str) -> dict[str, float]:
+    """Fetch inference and congestion settings from the backend with safe defaults."""
+    defaults: dict[str, float] = {
+        "confidence_threshold": 0.35,
+        "line_position_ratio": 0.60,
+        "moderate_threshold": 10,
+        "high_threshold": 25,
+        "severe_threshold": 40,
+    }
+    try:
+        resp = requests.get(f"{api_url}/api/settings", timeout=5)
+        resp.raise_for_status()
+        for row in resp.json():
+            key = row.get("setting_key")
+            if key in defaults:
+                defaults[key] = float(row["setting_value"])
+    except Exception as exc:
+        print(f"Using default inference settings ({exc})")
+    return defaults
+
+
+def process_video(video_path: str, camera_id: int = 1, api_url: str | None = None):
     if not os.path.exists(video_path):
         raise FileNotFoundError(f"Video not found: {video_path}")
+
+    api_url = api_url or os.getenv("API_URL", "http://localhost:8000")
+    cfg = fetch_runtime_settings(api_url)
+    conf_threshold = max(0.10, min(0.90, float(cfg["confidence_threshold"])))
+    line_ratio = max(0.20, min(0.85, float(cfg["line_position_ratio"])))
+    mod_t = int(cfg["moderate_threshold"])
+    high_t = int(cfg["high_threshold"])
+    sev_t = int(cfg["severe_threshold"])
 
     cap = cv2.VideoCapture(video_path)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
@@ -48,8 +84,8 @@ def process_video(video_path: str, camera_id: int = 1, api_url: str = "http://lo
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
     writer = cv2.VideoWriter(out_path, fourcc, fps, (width, height))
 
-    # Virtual horizontal counting line at 60% frame height
-    line_y = int(height * 0.60)
+    # Virtual horizontal counting line using configured ratio
+    line_y = int(height * line_ratio)
 
     model_path = os.path.join(root_dir, "models", "yolov8n.pt")
     model = YOLO(model_path if os.path.exists(model_path) else "yolov8n.pt")
@@ -77,6 +113,7 @@ def process_video(video_path: str, camera_id: int = 1, api_url: str = "http://lo
             frame,
             persist=True,
             tracker="bytetrack.yaml",
+            conf=conf_threshold,
             classes=list(COCO_TO_CLASS.keys()),
             verbose=False,
         )
@@ -157,7 +194,7 @@ def process_video(video_path: str, camera_id: int = 1, api_url: str = "http://lo
                 "vehicle_count": cnt,
             })
 
-        level, rule = classify_congestion(bucket_total)
+        level, rule = classify_congestion(bucket_total, mod_t=mod_t, high_t=high_t, sev_t=sev_t)
         congestion_payload.append({
             "interval_start": start_ts.isoformat(),
             "interval_end": end_ts.isoformat(),

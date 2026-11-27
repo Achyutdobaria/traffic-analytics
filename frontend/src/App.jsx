@@ -16,7 +16,8 @@ import {
   Legend,
 } from "recharts";
 
-const API_BASE = `http://${window.location.hostname}:8000`;
+const API_BASE =
+  import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000`;
 
 const CLASS_LABELS = {
   car: "Cars",
@@ -58,24 +59,34 @@ export default function App() {
   });
   const [loading, setLoading] = useState(true);
 
+  const loadDashboardPayload = async (camId) => {
+    const [camRes, sumRes, setRes] = await Promise.all([
+      axios.get(`${API_BASE}/api/cameras`),
+      axios.get(`${API_BASE}/api/dashboard/summary`, {
+        params: camId ? { camera_id: camId } : {},
+      }),
+      axios.get(`${API_BASE}/api/settings`),
+    ]);
+    const map = {};
+    setRes.data.forEach((s) => {
+      map[s.setting_key] = s.setting_value;
+    });
+    return {
+      cameras: camRes.data,
+      summary: sumRes.data,
+      settingsList: setRes.data,
+      settingsMap: map,
+    };
+  };
+
   const fetchData = async (camId = selectedCamera) => {
     setLoading(true);
     try {
-      const [camRes, sumRes, setRes] = await Promise.all([
-        axios.get(`${API_BASE}/api/cameras`),
-        axios.get(`${API_BASE}/api/dashboard/summary`, {
-          params: camId ? { camera_id: camId } : {},
-        }),
-        axios.get(`${API_BASE}/api/settings`),
-      ]);
-      setCameras(camRes.data);
-      setSummary(sumRes.data);
-      setSettingsList(setRes.data);
-      const map = {};
-      setRes.data.forEach((s) => {
-        map[s.setting_key] = s.setting_value;
-      });
-      setSettingsForm(map);
+      const data = await loadDashboardPayload(camId);
+      setCameras(data.cameras);
+      setSummary(data.summary);
+      setSettingsList(data.settingsList);
+      setSettingsForm(data.settingsMap);
     } catch (err) {
       console.error("Failed to fetch dashboard data:", err);
     } finally {
@@ -84,7 +95,24 @@ export default function App() {
   };
 
   useEffect(() => {
-    fetchData(selectedCamera);
+    let active = true;
+    loadDashboardPayload(selectedCamera)
+      .then((data) => {
+        if (!active) return;
+        setCameras(data.cameras);
+        setSummary(data.summary);
+        setSettingsList(data.settingsList);
+        setSettingsForm(data.settingsMap);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch dashboard data:", err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedCamera]);
 
   const handleUpload = async (e) => {
@@ -217,9 +245,10 @@ export default function App() {
             </select>
             <button
               onClick={() => fetchData(selectedCamera)}
-              style={{ padding: "8px 14px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: 600, fontSize: "13px" }}
+              disabled={loading}
+              style={{ padding: "8px 14px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: loading ? "wait" : "pointer", fontWeight: 600, fontSize: "13px", opacity: loading ? 0.75 : 1 }}
             >
-              Refresh
+              {loading ? "Refreshing..." : "Refresh"}
             </button>
             <button
               onClick={handleExportCSV}

@@ -18,6 +18,7 @@ dist-ssr/
 # Environment & OS/editor files
 .env
 .env.*
+!.env.example
 *.local
 .DS_Store
 .vscode/*

@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install backend test dependencies
+        run: |
+          pip install fastapi==0.162.5 uvicorn==0.54.0 sqlalchemy==2.0.58 pydantic==2.14.4 python-dotenv==1.2.4 python-multipart==0.0.32
+      - name: Check Python syntax
+        run: python -m py_compile backend/main.py backend/database.py backend/schemas.py edge_ai/process_video.py
+      - name: Run backend unit tests
+        run: python -m unittest tests/test_backend.py
+
+  frontend-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
