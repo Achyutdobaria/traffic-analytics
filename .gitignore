@@ -1,0 +1,21 @@
+# Python virtual environment & cache
+.venv/
+__pycache__/
+*.py[cod]
+
+# Node dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+
+# Environment & OS/editor files
+.env
+.env.*
+*.local
+.DS_Store
+
+# Large media, model weights, uploads, and scratch files
+*.mp4
+*.pt
+uploads/
+Saved
