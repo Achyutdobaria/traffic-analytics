@@ -57,7 +57,12 @@ def fetch_runtime_settings(api_url: str) -> dict[str, float]:
     return defaults
 
 
-def process_video(video_path: str, camera_id: int = 1, api_url: str | None = None):
+def process_video(
+    video_path: str,
+    camera_id: int = 1,
+    api_url: str | None = None,
+    model_name: str = "yolov8n.pt",
+):
     if not os.path.exists(video_path):
         raise FileNotFoundError(f"Video not found: {video_path}")
 
@@ -87,8 +92,8 @@ def process_video(video_path: str, camera_id: int = 1, api_url: str | None = Non
     # Virtual horizontal counting line using configured ratio
     line_y = int(height * line_ratio)
 
-    model_path = os.path.join(root_dir, "models", "yolov8n.pt")
-    model = YOLO(model_path if os.path.exists(model_path) else "yolov8n.pt")
+    model_path = os.path.join(root_dir, "models", model_name)
+    model = YOLO(model_path if os.path.exists(model_path) else model_name)
     base_time = datetime.now(timezone.utc)
 
     track_history = {}
@@ -211,7 +216,7 @@ def process_video(video_path: str, camera_id: int = 1, api_url: str | None = Non
         "fps": round(fps, 2),
         "resolution": f"{width}x{height}",
         "recorded_at": base_time.isoformat(),
-        "model_version": "yolov8n.pt",
+        "model_version": model_name,
         "detections": detections_payload,
         "counts": counts_payload,
         "congestion_events": congestion_payload,
@@ -224,7 +229,8 @@ def process_video(video_path: str, camera_id: int = 1, api_url: str | None = Non
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python edge_ai/process_video.py <path_to_traffic_video.mp4> [camera_id]")
+        print("Usage: python edge_ai/process_video.py <path_to_traffic_video.mp4> [camera_id] [model_name]")
         sys.exit(1)
     cam_id = int(sys.argv[2]) if len(sys.argv) > 2 else 1
-    process_video(sys.argv[1], camera_id=cam_id)
+    m_name = sys.argv[3] if len(sys.argv) > 3 else "yolov8n.pt"
+    process_video(sys.argv[1], camera_id=cam_id, model_name=m_name)

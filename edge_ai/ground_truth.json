@@ -1,0 +1,16 @@
+{
+  "video_2.mp4": {
+    "total": 24,
+    "by_class": {"car": 24, "bike": 0, "bus": 0, "truck": 0},
+    "line_ratio": 0.75,
+    "camera_angle": "Fixed bridge overpass (oblique)",
+    "notes": "9.32s (233 frames @ 25 FPS). Manually counted every vehicle crossing y=0.75 across frames 0-232."
+  },
+  "sample_traffic.mp4": {
+    "total": 4,
+    "by_class": {"car": 4, "bike": 0, "bus": 0, "truck": 0},
+    "line_ratio": 0.55,
+    "camera_angle": "90-degree top-down nadir view",
+    "notes": "30.16s (377 frames @ 12.5 FPS). 4 cars cross y=0.55 at frames ~75, ~198, ~210, and ~336."
+  }
+}
